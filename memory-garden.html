@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Memory Garden - Interactive Prototype</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: #f5f5f5;
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background: white;
+            border: 2px solid #666;
+            padding: 40px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .page {
+            display: none;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        h1 {
+            font-size: 28px;
+            margin-bottom: 30px;
+            text-align: center;
+            color: #444;
+            font-weight: normal;
+            letter-spacing: 1px;
+        }
+
+        /* Page 01 - Seeds of Memory */
+        #memory-input {
+            width: 100%;
+            min-height: 150px;
+            padding: 15px;
+            font-size: 16px;
+            border: 2px solid #999;
+            background: #fafafa;
+            resize: vertical;
+            font-family: inherit;
+            margin-bottom: 20px;
+        }
+
+        #memory-input:focus {
+            outline: none;
+            border-color: #555;
+            background: white;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            font-size: 18px;
+            background: #666;
+            color: white;
+            border: 2px solid #444;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: inherit;
+        }
+
+        button:hover:not(:disabled) {
+            background: #444;
+        }
+
+        button:disabled {
+            background: #ccc;
+            border-color: #999;
+            cursor: not-allowed;
+            color: #666;
+        }
+
+        /* Page 02 - Growth */
+        .plant-container {
+            width: 100%;
+            height: 300px;
+            border: 2px solid #999;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #fafafa;
+            position: relative;
+        }
+
+        .plant-svg {
+            max-width: 90%;
+            max-height: 90%;
+        }
+
+        .emotion-label {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 8px 12px;
+            background: #fff;
+            border: 1px solid #999;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .controls {
+            margin-bottom: 30px;
+        }
+
+        .control-group {
+            margin-bottom: 25px;
+        }
+
+        .control-label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            background: #ddd;
+            outline: none;
+            border: 1px solid #999;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #666;
+            cursor: pointer;
+            border: 2px solid #333;
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            background: #666;
+            cursor: pointer;
+            border: 2px solid #333;
+        }
+
+        .control-value {
+            display: inline-block;
+            margin-left: 10px;
+            color: #999;
+            font-size: 14px;
+        }
+
+        /* Page 03 - Garden */
+        .garden-canvas {
+            width: 100%;
+            height: 500px;
+            border: 2px solid #999;
+            background: #fafafa;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .plant-item {
+            position: absolute;
+            cursor: move;
+            transition: opacity 0.3s, transform 0.3s;
+        }
+
+        .plant-item.dragging {
+            opacity: 0.7;
+            z-index: 100;
+        }
+
+        .plant-item svg {
+            pointer-events: none;
+        }
+
+        .memory-tooltip {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.95);
+            border: 2px solid #666;
+            padding: 15px;
+            max-width: 250px;
+            display: none;
+            z-index: 200;
+            font-size: 14px;
+            line-height: 1.5;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+        }
+
+        .memory-tooltip.show {
+            display: block;
+        }
+
+        .garden-info {
+            text-align: center;
+            color: #999;
+            font-size: 14px;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+
+        .back-button {
+            background: #888;
+            margin-bottom: 10px;
+        }
+
+        .back-button:hover {
+            background: #666;
+        }
+
+        .empty-garden {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #999;
+            font-size: 18px;
+            text-align: center;
+        }
+
+        /* Overall balance indicator */
+        .balance-indicator {
+            text-align: center;
+            padding: 15px;
+            background: #f0f0f0;
+            border: 1px solid #999;
+            margin-bottom: 20px;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .balance-bar {
+            width: 100%;
+            height: 10px;
+            background: #ddd;
+            border: 1px solid #999;
+            margin-top: 10px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .balance-fill {
+            height: 100%;
+            background: #666;
+            transition: width 0.3s;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Page 01 - Seeds of Memory -->
+        <div id="page-01" class="page active">
+            <h1>Seeds of Memory</h1>
+            <textarea
+                id="memory-input"
+                placeholder="Write a memory..."
+                aria-label="Memory input"></textarea>
+            <button id="plant-button" disabled>Plant</button>
+        </div>
+
+        <!-- Page 02 - Growth -->
+        <div id="page-02" class="page">
+            <h1>Growth</h1>
+            <div class="plant-container">
+                <div class="emotion-label" id="emotion-label">—</div>
+                <svg id="plant-svg" class="plant-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Plant will be generated here -->
+                </svg>
+            </div>
+
+            <div class="controls">
+                <div class="control-group">
+                    <label class="control-label">
+                        Water
+                        <span class="control-value" id="water-value">50</span>
+                    </label>
+                    <input type="range" id="water-slider" min="0" max="100" value="50">
+                </div>
+
+                <div class="control-group">
+                    <label class="control-label">
+                        Pruning
+                        <span class="control-value" id="pruning-value">50</span>
+                    </label>
+                    <input type="range" id="pruning-slider" min="0" max="100" value="50">
+                </div>
+
+                <div class="control-group">
+                    <label class="control-label">
+                        Repositioning
+                        <span class="control-value" id="position-value">50</span>
+                    </label>
+                    <input type="range" id="position-slider" min="0" max="100" value="50">
+                </div>
+            </div>
+
+            <button id="add-to-garden">Add to Garden</button>
+            <button class="back-button" id="back-to-input">New Memory</button>
+        </div>
+
+        <!-- Page 03 - Garden -->
+        <div id="page-03" class="page">
+            <h1>Garden Landscape</h1>
+
+            <div class="balance-indicator">
+                <div>Emotional Balance</div>
+                <div class="balance-bar">
+                    <div class="balance-fill" id="balance-fill"></div>
+                </div>
+            </div>
+
+            <div class="garden-info">
+                Drag to rearrange • Long press to view memory
+            </div>
+
+            <div class="garden-canvas" id="garden-canvas">
+                <div class="empty-garden" id="empty-garden">
+                    Your garden is empty<br>
+                    <small>Plant your first memory to begin</small>
+                </div>
+            </div>
+
+            <div class="memory-tooltip" id="memory-tooltip"></div>
+
+            <button id="new-memory-from-garden">Plant New Memory</button>
+        </div>
+    </div>
+
+    <script>
+        // State management
+        const state = {
+            currentMemory: '',
+            currentEmotion: null,
+            currentPlant: null,
+            garden: []
+        };
+
+        // Emotion detection
+        function detectEmotion(text) {
+            text = text.toLowerCase();
+
+            const emotions = {
+                joy: ['happy', 'joy', 'love', 'wonderful', 'amazing', 'great', 'excited', 'beautiful', 'perfect', 'celebrate', 'laugh', 'smile', 'delight', 'blessed', 'grateful'],
+                nostalgia: ['remember', 'past', 'childhood', 'used to', 'miss', 'once', 'back then', 'old days', 'memories', 'nostalgic', 'reminisce', 'years ago', 'long ago'],
+                regret: ['regret', 'sorry', 'mistake', 'should have', 'wish', 'if only', 'wrong', 'missed', 'lost', 'failed', 'apologize', 'fault', 'blame'],
+                anger: ['angry', 'hate', 'furious', 'mad', 'annoyed', 'frustrated', 'rage', 'bitter', 'upset', 'irritated', 'resent', 'cruel', 'unfair']
+            };
+
+            let scores = { joy: 0, nostalgia: 0, regret: 0, anger: 0 };
+
+            for (let emotion in emotions) {
+                emotions[emotion].forEach(keyword => {
+                    if (text.includes(keyword)) {
+                        scores[emotion]++;
+                    }
+                });
+            }
+
+            let maxEmotion = 'joy';
+            let maxScore = scores.joy;
+            for (let emotion in scores) {
+                if (scores[emotion] > maxScore) {
+                    maxScore = scores[emotion];
+                    maxEmotion = emotion;
+                }
+            }
+
+            // Default to nostalgia if no keywords found (memories are often nostalgic)
+            if (maxScore === 0) {
+                maxEmotion = 'nostalgia';
+            }
+
+            return maxEmotion;
+        }
+
+        // Plant generation based on emotion
+        function generatePlant(emotion, water = 50, pruning = 50) {
+            const svg = document.getElementById('plant-svg');
+            const size = (water / 100) * 150 + 50; // 50-200
+            const opacity = Math.max(0.2, 1 - (pruning / 100) * 0.8); // 0.2-1
+
+            svg.innerHTML = '';
+            svg.setAttribute('opacity', opacity);
+
+            const centerX = 100;
+            const centerY = 150;
+
+            // Stem (common to all)
+            const stem = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            stem.setAttribute('x1', centerX);
+            stem.setAttribute('y1', centerY);
+            stem.setAttribute('x2', centerX);
+            stem.setAttribute('y2', centerY - size * 0.6);
+            stem.setAttribute('stroke', '#666');
+            stem.setAttribute('stroke-width', '3');
+            svg.appendChild(stem);
+
+            switch(emotion) {
+                case 'joy': // Round petals
+                    for (let i = 0; i < 6; i++) {
+                        const angle = (i / 6) * Math.PI * 2;
+                        const radius = size * 0.25;
+                        const cx = centerX + Math.cos(angle) * radius * 0.8;
+                        const cy = centerY - size * 0.6 + Math.sin(angle) * radius * 0.8;
+
+                        const petal = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                        petal.setAttribute('cx', cx);
+                        petal.setAttribute('cy', cy);
+                        petal.setAttribute('r', radius);
+                        petal.setAttribute('fill', 'none');
+                        petal.setAttribute('stroke', '#888');
+                        petal.setAttribute('stroke-width', '2');
+                        svg.appendChild(petal);
+                    }
+                    break;
+
+                case 'nostalgia': // Long vines
+                    for (let i = 0; i < 3; i++) {
+                        const offsetX = (i - 1) * 20;
+                        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                        const d = `M ${centerX + offsetX} ${centerY}
+                                   Q ${centerX + offsetX + 15} ${centerY - size * 0.3}
+                                   ${centerX + offsetX} ${centerY - size * 0.6}
+                                   T ${centerX + offsetX} ${centerY - size * 0.9}`;
+                        path.setAttribute('d', d);
+                        path.setAttribute('fill', 'none');
+                        path.setAttribute('stroke', '#777');
+                        path.setAttribute('stroke-width', '2');
+                        svg.appendChild(path);
+                    }
+
+                    // Add small leaves
+                    for (let i = 0; i < 5; i++) {
+                        const y = centerY - (i / 5) * size * 0.9;
+                        const leaf = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
+                        leaf.setAttribute('cx', centerX + (i % 2 ? 15 : -15));
+                        leaf.setAttribute('cy', y);
+                        leaf.setAttribute('rx', '8');
+                        leaf.setAttribute('ry', '12');
+                        leaf.setAttribute('fill', 'none');
+                        leaf.setAttribute('stroke', '#888');
+                        leaf.setAttribute('stroke-width', '1');
+                        svg.appendChild(leaf);
+                    }
+                    break;
+
+                case 'regret': // Thorns
+                    // Main plant body
+                    const body = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
+                    body.setAttribute('cx', centerX);
+                    body.setAttribute('cy', centerY - size * 0.5);
+                    body.setAttribute('rx', size * 0.3);
+                    body.setAttribute('ry', size * 0.4);
+                    body.setAttribute('fill', 'none');
+                    body.setAttribute('stroke', '#666');
+                    body.setAttribute('stroke-width', '2');
+                    svg.appendChild(body);
+
+                    // Thorns
+                    for (let i = 0; i < 8; i++) {
+                        const angle = (i / 8) * Math.PI * 2;
+                        const startX = centerX + Math.cos(angle) * size * 0.3;
+                        const startY = centerY - size * 0.5 + Math.sin(angle) * size * 0.4;
+                        const endX = startX + Math.cos(angle) * 20;
+                        const endY = startY + Math.sin(angle) * 20;
+
+                        const thorn = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                        thorn.setAttribute('x1', startX);
+                        thorn.setAttribute('y1', startY);
+                        thorn.setAttribute('x2', endX);
+                        thorn.setAttribute('y2', endY);
+                        thorn.setAttribute('stroke', '#555');
+                        thorn.setAttribute('stroke-width', '2');
+                        svg.appendChild(thorn);
+                    }
+                    break;
+
+                case 'anger': // Sharp leaves
+                    for (let i = 0; i < 6; i++) {
+                        const angle = (i / 6) * Math.PI * 2 - Math.PI / 2;
+                        const baseX = centerX;
+                        const baseY = centerY - size * 0.6;
+                        const tipX = baseX + Math.cos(angle) * size * 0.5;
+                        const tipY = baseY + Math.sin(angle) * size * 0.5;
+
+                        const leaf = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+                        const points = `${baseX},${baseY} ${tipX},${tipY} ${baseX + Math.cos(angle + 0.3) * size * 0.3},${baseY + Math.sin(angle + 0.3) * size * 0.3}`;
+                        leaf.setAttribute('points', points);
+                        leaf.setAttribute('fill', 'none');
+                        leaf.setAttribute('stroke', '#555');
+                        leaf.setAttribute('stroke-width', '2');
+                        svg.appendChild(leaf);
+                    }
+                    break;
+            }
+
+            return svg.outerHTML;
+        }
+
+        // Page navigation
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+            });
+            document.getElementById(pageId).classList.add('active');
+        }
+
+        // Page 01 - Input handling
+        const memoryInput = document.getElementById('memory-input');
+        const plantButton = document.getElementById('plant-button');
+
+        memoryInput.addEventListener('input', () => {
+            plantButton.disabled = memoryInput.value.trim().length === 0;
+        });
+
+        plantButton.addEventListener('click', () => {
+            state.currentMemory = memoryInput.value.trim();
+            state.currentEmotion = detectEmotion(state.currentMemory);
+
+            // Reset sliders
+            document.getElementById('water-slider').value = 50;
+            document.getElementById('pruning-slider').value = 50;
+            document.getElementById('position-slider').value = 50;
+
+            // Generate initial plant
+            generatePlant(state.currentEmotion, 50, 50);
+            document.getElementById('emotion-label').textContent = state.currentEmotion.charAt(0).toUpperCase() + state.currentEmotion.slice(1);
+
+            showPage('page-02');
+        });
+
+        // Page 02 - Growth controls
+        const waterSlider = document.getElementById('water-slider');
+        const pruningSlider = document.getElementById('pruning-slider');
+        const positionSlider = document.getElementById('position-slider');
+
+        waterSlider.addEventListener('input', (e) => {
+            document.getElementById('water-value').textContent = e.target.value;
+            generatePlant(state.currentEmotion, parseInt(e.target.value), parseInt(pruningSlider.value));
+        });
+
+        pruningSlider.addEventListener('input', (e) => {
+            document.getElementById('pruning-value').textContent = e.target.value;
+            generatePlant(state.currentEmotion, parseInt(waterSlider.value), parseInt(e.target.value));
+        });
+
+        positionSlider.addEventListener('input', (e) => {
+            document.getElementById('position-value').textContent = e.target.value;
+        });
+
+        document.getElementById('add-to-garden').addEventListener('click', () => {
+            const plant = {
+                id: Date.now(),
+                memory: state.currentMemory,
+                emotion: state.currentEmotion,
+                water: parseInt(waterSlider.value),
+                pruning: parseInt(pruningSlider.value),
+                position: parseInt(positionSlider.value),
+                x: Math.random() * 600 + 50,
+                y: Math.random() * 350 + 50,
+                svg: document.getElementById('plant-svg').outerHTML
+            };
+
+            state.garden.push(plant);
+            renderGarden();
+            showPage('page-03');
+        });
+
+        document.getElementById('back-to-input').addEventListener('click', () => {
+            memoryInput.value = '';
+            plantButton.disabled = true;
+            showPage('page-01');
+        });
+
+        // Page 03 - Garden
+        function renderGarden() {
+            const canvas = document.getElementById('garden-canvas');
+            const emptyMessage = document.getElementById('empty-garden');
+
+            // Clear existing plants
+            canvas.querySelectorAll('.plant-item').forEach(item => item.remove());
+
+            if (state.garden.length === 0) {
+                emptyMessage.style.display = 'block';
+                return;
+            }
+
+            emptyMessage.style.display = 'none';
+
+            state.garden.forEach(plant => {
+                const plantElement = document.createElement('div');
+                plantElement.className = 'plant-item';
+                plantElement.dataset.plantId = plant.id;
+                plantElement.style.left = plant.x + 'px';
+                plantElement.style.top = plant.y + 'px';
+                plantElement.style.width = '100px';
+                plantElement.style.height = '100px';
+                plantElement.innerHTML = plant.svg;
+
+                // Drag functionality
+                let isDragging = false;
+                let startX, startY, initialX, initialY;
+
+                plantElement.addEventListener('mousedown', (e) => {
+                    isDragging = true;
+                    plantElement.classList.add('dragging');
+                    startX = e.clientX;
+                    startY = e.clientY;
+                    initialX = plant.x;
+                    initialY = plant.y;
+                });
+
+                // Long press for tooltip
+                let pressTimer;
+                plantElement.addEventListener('mousedown', (e) => {
+                    pressTimer = setTimeout(() => {
+                        if (!isDragging) {
+                            showTooltip(plant, e.clientX, e.clientY);
+                        }
+                    }, 500);
+                });
+
+                plantElement.addEventListener('mouseup', () => {
+                    clearTimeout(pressTimer);
+                });
+
+                plantElement.addEventListener('mouseleave', () => {
+                    clearTimeout(pressTimer);
+                });
+
+                canvas.appendChild(plantElement);
+            });
+
+            // Global mouse move and up handlers
+            document.addEventListener('mousemove', handleDrag);
+            document.addEventListener('mouseup', stopDrag);
+
+            updateBalance();
+        }
+
+        function handleDrag(e) {
+            const dragging = document.querySelector('.plant-item.dragging');
+            if (!dragging) return;
+
+            const plantId = parseInt(dragging.dataset.plantId);
+            const plant = state.garden.find(p => p.id === plantId);
+
+            const dx = e.clientX - parseFloat(dragging.style.left);
+            const dy = e.clientY - parseFloat(dragging.style.top);
+
+            plant.x = e.clientX - dx;
+            plant.y = e.clientY - dy;
+
+            dragging.style.left = plant.x + 'px';
+            dragging.style.top = plant.y + 'px';
+        }
+
+        function stopDrag() {
+            const dragging = document.querySelector('.plant-item.dragging');
+            if (dragging) {
+                dragging.classList.remove('dragging');
+            }
+        }
+
+        function showTooltip(plant, x, y) {
+            const tooltip = document.getElementById('memory-tooltip');
+            tooltip.textContent = plant.memory;
+            tooltip.style.left = (x - 125) + 'px';
+            tooltip.style.top = (y - 80) + 'px';
+            tooltip.classList.add('show');
+
+            setTimeout(() => {
+                tooltip.classList.remove('show');
+            }, 3000);
+        }
+
+        function updateBalance() {
+            const emotionCounts = { joy: 0, nostalgia: 0, regret: 0, anger: 0 };
+
+            state.garden.forEach(plant => {
+                emotionCounts[plant.emotion]++;
+            });
+
+            // Calculate balance (0-100, where 50 is balanced)
+            const total = state.garden.length || 1;
+            const positiveRatio = (emotionCounts.joy + emotionCounts.nostalgia) / total;
+            const balance = positiveRatio * 100;
+
+            document.getElementById('balance-fill').style.width = balance + '%';
+        }
+
+        document.getElementById('new-memory-from-garden').addEventListener('click', () => {
+            memoryInput.value = '';
+            plantButton.disabled = true;
+            showPage('page-01');
+        });
+
+        // Initialize
+        renderGarden();
+    </script>
+</body>
+</html>
